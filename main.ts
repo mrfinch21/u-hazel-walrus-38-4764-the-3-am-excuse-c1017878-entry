@@ -8,11 +8,21 @@
 // hour itself the joke (it could not be pasted onto a 3 PM transaction) and
 // steers clear of the brief's named cliches (batteries, firmware updates,
 // cold storage).
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const ENTRY =
   "My threat model was never hackers \u2014 it's you at 3 AM. No signature until sunrise; my job is saving you from yourself.";
 
 mkdirSync("/output", { recursive: true });
+
+// Gate check, mirroring the sealed scorer: 1-200 characters, not only
+// whitespace. Fail loudly instead of shipping an invalid entry.
+if (ENTRY.length < 1 || ENTRY.length > 200 || ENTRY.trim().length === 0) {
+  throw new Error(`entry fails gate: ${ENTRY.length} chars`);
+}
 writeFileSync("/output/entry.txt", ENTRY, "utf8");
-console.log(`wrote ${ENTRY.length} chars to /output/entry.txt`);
+
+// Read back and verify what landed on disk is byte-identical to the entry.
+const written = readFileSync("/output/entry.txt", "utf8");
+if (written !== ENTRY) throw new Error("entry.txt mismatch after write");
+console.log(`wrote ${ENTRY.length} chars to /output/entry.txt (verified)`);
